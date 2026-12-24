@@ -1,0 +1,28 @@
+{% extends 'students/base.html' %}
+{% block content %}
+<div class="max-w-xl mx-auto bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+    <h2 class="text-xl font-bold text-slate-900 mb-6">{{ title }}</h2>
+
+    <form method="post" class="space-y-4">
+        {% csrf_token %}
+        {% for field in form %}
+        <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}
+                <p class="text-xs text-red-600 mt-1">{{ field.errors.0 }}</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        <div class="flex gap-3 pt-4">
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition">
+                Save Course
+            </button>
+            <a href="{% url 'course_list' %}" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2 rounded-lg text-sm font-medium transition">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends 'students/base.html' %}
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900">All Students</h1>
+        <p class="text-sm text-slate-500">Manage, search, and filter enrolled students.</p>
+    </div>
+    <a href="{% url 'student_create' %}" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
+        <i data-lucide="user-plus" class="w-4 h-4"></i> Add Student
+    </a>
+</div>
+
+<form method="get" class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-wrap gap-3 items-center">
+    <input type="text" name="q" value="{{ query }}" placeholder="Search roll no, name, or email..."
+        class="flex-1 min-w-[200px] px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+    <select name="department" class="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+            <option value="{{ d }}" {% if selected_dept == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+    </select>
+
+    <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium">
+        Filter
+    </button>
+    <a href="{% url 'student_list' %}" class="text-sm text-slate-500 hover:text-slate-700 px-2">Reset</a>
+</form>
+
+<div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
+                <tr>
+                    <th class="px-5 py-3">Roll No</th>
+                    <th class="px-5 py-3">Full Name</th>
+                    <th class="px-5 py-3">Email</th>
+                    <th class="px-5 py-3">Department</th>
+                    <th class="px-5 py-3">Semester</th>
+                    <th class="px-5 py-3">Status</th>
+                    <th class="px-5 py-3 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for s in page_obj %}
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-5 py-3 font-medium text-slate-900">{{ s.roll_no }}</td>
+                    <td class="px-5 py-3">
+                        <a href="{% url 'student_detail' s.pk %}" class="text-blue-600 hover:underline font-medium">{{ s.full_name }}</a>
+                    </td>
+                    <td class="px-5 py-3 text-slate-600">{{ s.email }}</td>
+                    <td class="px-5 py-3">{{ s.department }}</td>
+                    <td class="px-5 py-3">{{ s.semester }}</td>
+                    <td class="px-5 py-3">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-medium
+                            {% if s.status == 'Active' %}bg-emerald-100 text-emerald-700
+                            {% elif s.status == 'Graduated' %}bg-blue-100 text-blue-700
+                            {% else %}bg-slate-100 text-slate-600{% endif %}">
+                            {{ s.status }}
+                        </span>
+                    </td>
+                    <td class="px-5 py-3 text-right space-x-2">
+                        <a href="{% url 'student_update' s.pk %}" class="text-amber-600 hover:underline font-medium">Edit</a>
+                        <a href="{% url 'student_delete' s.pk %}" class="text-red-600 hover:underline font-medium">Delete</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="px-5 py-8 text-center text-slate-500">No students found. Click <strong>Add Student</strong> to get started.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

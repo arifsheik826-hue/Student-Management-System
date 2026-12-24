@@ -1,0 +1,113 @@
+{% extends 'students/base.html' %}
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-2xl font-bold text-slate-900">Welcome back, {{ request.user.username|title }}!</h1>
+    <p class="text-sm text-slate-500">Here is an overview of your Student Management System.</p>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+        <div>
+            <p class="text-sm text-slate-500">Total Students</p>
+            <h2 class="text-3xl font-bold text-slate-900 mt-1">{{ total_students }}</h2>
+        </div>
+        <div class="bg-blue-50 text-blue-600 p-3 rounded-lg">
+            <i data-lucide="users" class="w-6 h-6"></i>
+        </div>
+    </div>
+
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+        <div>
+            <p class="text-sm text-slate-500">Active Students</p>
+            <h2 class="text-3xl font-bold text-emerald-600 mt-1">{{ active_students }}</h2>
+        </div>
+        <div class="bg-emerald-50 text-emerald-600 p-3 rounded-lg">
+            <i data-lucide="user-check" class="w-6 h-6"></i>
+        </div>
+    </div>
+
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+        <div>
+            <p class="text-sm text-slate-500">Departments</p>
+            <h2 class="text-3xl font-bold text-indigo-600 mt-1">{{ total_departments }}</h2>
+        </div>
+        <div class="bg-indigo-50 text-indigo-600 p-3 rounded-lg">
+            <i data-lucide="building-2" class="w-6 h-6"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Chart & Recent Students -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <h3 class="text-lg font-semibold text-slate-900 mb-4">Students by Department</h3>
+        <canvas id="deptChart" height="180"
+            data-labels='{{ dept_labels|safe }}'
+            data-counts='{{ dept_counts|safe }}'>
+        </canvas>
+    </div>
+
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold text-slate-900">Recently Added Students</h3>
+            <a href="{% url 'student_list' %}" class="text-sm text-blue-600 hover:underline">View all</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs text-slate-500 uppercase bg-slate-50">
+                    <tr>
+                        <th class="px-3 py-2">Roll No</th>
+                        <th class="px-3 py-2">Name</th>
+                        <th class="px-3 py-2">Department</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for s in recent_students %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-3 py-2 font-medium">{{ s.roll_no }}</td>
+                        <td class="px-3 py-2">
+                            <a href="{% url 'student_detail' s.pk %}" class="text-blue-600 hover:underline">{{ s.full_name }}</a>
+                        </td>
+                        <td class="px-3 py-2">{{ s.department }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="px-3 py-4 text-center text-slate-500">No students added yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('deptChart');
+    const deptLabels = JSON.parse(canvas.dataset.labels || '[]');
+    const deptCounts = JSON.parse(canvas.dataset.counts || '[]');
+
+    new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: deptLabels,
+            datasets: [{
+                label: 'Students',
+                data: deptCounts,
+                backgroundColor: '#2563eb',
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1 }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

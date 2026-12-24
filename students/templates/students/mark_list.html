@@ -1,0 +1,57 @@
+{% extends 'students/base.html' %}
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900">Marks</h1>
+        <p class="text-sm text-slate-500">Manage exam scores across Lab Internal, Mid Term 1, Lab External, and Mid Term 2.</p>
+    </div>
+    <a href="{% url 'mark_create' %}" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
+        <i data-lucide="plus" class="w-4 h-4"></i> Add Marks
+    </a>
+</div>
+
+<form method="get" class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-wrap gap-3 items-center">
+    <select name="course" class="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <option value="">All Courses</option>
+        {% for c in courses %}
+            <option value="{{ c.id }}" {% if selected_course == c.id|stringformat:"s" %}selected{% endif %}>
+                {{ c.course_code }} - {{ c.course_name }}
+            </option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium">Filter</button>
+    <a href="{% url 'mark_list' %}" class="text-sm text-slate-500 hover:text-slate-700 px-2">Reset</a>
+</form>
+
+<div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
+                <tr>
+                    <th class="px-5 py-3">Student</th>
+                    <th class="px-5 py-3">Course</th>
+                    <th class="px-5 py-3">Exam</th>
+                    <th class="px-5 py-3">Score</th>
+                    <th class="px-5 py-3 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for m in marks %}
+                <tr class="hover:bg-slate-50">
+                    <td class="px-5 py-3 font-medium text-slate-900">{{ m.student.roll_no }} - {{ m.student.full_name }}</td>
+                    <td class="px-5 py-3">{{ m.course.course_code }}</td>
+                    <td class="px-5 py-3">{{ m.exam_type }}</td>
+                    <td class="px-5 py-3 font-semibold text-blue-600">{{ m.score }}</td>
+                    <td class="px-5 py-3 text-right space-x-2">
+                        <a href="{% url 'mark_update' m.pk %}" class="text-amber-600 hover:underline font-medium">Edit</a>
+                        <a href="{% url 'mark_delete' m.pk %}" class="text-red-600 hover:underline font-medium">Delete</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="px-5 py-8 text-center text-slate-500">No marks recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

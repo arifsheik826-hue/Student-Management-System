@@ -1,0 +1,186 @@
+{% extends 'students/base.html' %}
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+    <!-- Top Actions -->
+    <div class="flex items-center justify-between">
+        <a href="{% url 'student_list' %}" class="text-sm text-slate-500 hover:text-slate-800 inline-flex items-center gap-1">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Students
+        </a>
+        <div class="flex gap-2">
+            <a href="{% url 'student_update' student.pk %}" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium">Edit Profile</a>
+            <a href="{% url 'student_delete' student.pk %}" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium">Delete</a>
+        </div>
+    </div>
+
+    <!-- Header & Personal Info -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 md:p-8">
+        <div class="flex flex-col sm:flex-row items-center gap-6 pb-6 border-b border-slate-100">
+            {% if student.photo %}
+                <img src="{{ student.photo.url }}" alt="{{ student.full_name }}" class="w-24 h-24 rounded-full object-cover border border-slate-200">
+            {% else %}
+                <div class="w-24 h-24 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-3xl font-bold">
+                    {{ student.full_name|slice:":1"|upper }}
+                </div>
+            {% endif %}
+            <div class="text-center sm:text-left">
+                <h1 class="text-2xl font-bold text-slate-900">{{ student.full_name }}</h1>
+                <p class="text-slate-500">{{ student.roll_no }} &bull; {{ student.department }} &bull; Semester {{ student.semester }}</p>
+                <span class="inline-block mt-2 px-3 py-0.5 rounded-full text-xs font-medium
+                    {% if student.status == 'Active' %}bg-emerald-100 text-emerald-700
+                    {% elif student.status == 'Graduated' %}bg-blue-100 text-blue-700
+                    {% else %}bg-slate-100 text-slate-600{% endif %}">
+                    {{ student.status }}
+                </span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 pt-6 text-sm">
+            <div>
+                <p class="text-slate-400 mb-1">Email Address</p>
+                <p class="font-medium text-slate-800">{{ student.email }}</p>
+            </div>
+            <div>
+                <p class="text-slate-400 mb-1">Phone Number</p>
+                <p class="font-medium text-slate-800">{{ student.phone|default:"Not provided" }}</p>
+            </div>
+            <div>
+                <p class="text-slate-400 mb-1">Gender</p>
+                <p class="font-medium text-slate-800">{{ student.gender }}</p>
+            </div>
+            <div>
+                <p class="text-slate-400 mb-1">Date of Birth</p>
+                <p class="font-medium text-slate-800">{{ student.date_of_birth|default:"Not provided" }}</p>
+            </div>
+            <div class="sm:col-span-2">
+                <p class="text-slate-400 mb-1">Address</p>
+                <p class="font-medium text-slate-800">{{ student.address|default:"Not provided" }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick KPI Row -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs text-slate-500 uppercase font-medium">Overall Attendance</p>
+            <p class="text-2xl font-bold mt-1 {% if overall_attendance_pct >= 75 %}text-emerald-600{% else %}text-red-600{% endif %}">
+                {{ overall_attendance_pct }}%
+            </p>
+            <p class="text-xs text-slate-400 mt-1">{{ total_present }} present / {{ total_classes }} classes</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs text-slate-500 uppercase font-medium">Absent Days</p>
+            <p class="text-2xl font-bold text-red-600 mt-1">{{ total_absent }}</p>
+            <p class="text-xs text-slate-400 mt-1">Across all courses</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs text-slate-500 uppercase font-medium">Total Score</p>
+            <p class="text-2xl font-bold text-blue-600 mt-1">{{ grand_total }}</p>
+            <p class="text-xs text-slate-400 mt-1">Combined exam marks</p>
+        </div>
+    </div>
+
+    <!-- Semester Marks Card (4 Exams per Course) -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-slate-900">Semester Marks</h2>
+            <a href="{% url 'mark_create' %}" class="text-sm text-blue-600 hover:underline font-medium">+ Add Marks</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
+                    <tr>
+                        <th class="px-5 py-3">Course</th>
+                        <th class="px-4 py-3 text-center">Lab Internal</th>
+                        <th class="px-4 py-3 text-center">Mid Term 1</th>
+                        <th class="px-4 py-3 text-center">Lab External</th>
+                        <th class="px-4 py-3 text-center">Mid Term 2</th>
+                        <th class="px-4 py-3 text-center bg-blue-50 text-blue-700">Total</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for row in marks_summary %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-5 py-3 font-medium text-slate-900">
+                            {{ row.course.course_code }} - {{ row.course.course_name }}
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            {% for name, score in row.exams.items %}
+                                {% if name == 'Lab Internal' %}
+                                    {% if score != None %}{{ score }}{% else %}<span class="text-slate-300">—</span>{% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            {% for name, score in row.exams.items %}
+                                {% if name == 'Mid Term 1' %}
+                                    {% if score != None %}{{ score }}{% else %}<span class="text-slate-300">—</span>{% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            {% for name, score in row.exams.items %}
+                                {% if name == 'Lab External' %}
+                                    {% if score != None %}{{ score }}{% else %}<span class="text-slate-300">—</span>{% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            {% for name, score in row.exams.items %}
+                                {% if name == 'Mid Term 2' %}
+                                    {% if score != None %}{{ score }}{% else %}<span class="text-slate-300">—</span>{% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </td>
+                        <td class="px-4 py-3 text-center font-bold text-blue-700 bg-blue-50/40">
+                            {{ row.total_score }}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="px-5 py-6 text-center text-slate-500">No marks recorded for this student yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Course-wise Attendance Breakdown -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-slate-900">Attendance by Course</h2>
+            <a href="{% url 'attendance_register' %}" class="text-sm text-blue-600 hover:underline font-medium">Open Register</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
+                    <tr>
+                        <th class="px-5 py-3">Course</th>
+                        <th class="px-4 py-3 text-center">Present</th>
+                        <th class="px-4 py-3 text-center">Absent</th>
+                        <th class="px-4 py-3 text-center">Total Classes</th>
+                        <th class="px-4 py-3 text-center">Percentage</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for c in course_attendance %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-5 py-3 font-medium text-slate-900">{{ c.course.course_code }} - {{ c.course.course_name }}</td>
+                        <td class="px-4 py-3 text-center text-emerald-600 font-medium">{{ c.present }}</td>
+                        <td class="px-4 py-3 text-center text-red-600 font-medium">{{ c.absent }}</td>
+                        <td class="px-4 py-3 text-center">{{ c.total }}</td>
+                        <td class="px-4 py-3 text-center font-bold {% if c.percentage >= 75 %}text-emerald-600{% else %}text-red-600{% endif %}">
+                            {{ c.percentage }}%
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="px-5 py-6 text-center text-slate-500">No attendance records for this student yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

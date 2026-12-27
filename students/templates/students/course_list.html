@@ -5,9 +5,11 @@
         <h1 class="text-2xl font-bold text-slate-900">Courses</h1>
         <p class="text-sm text-slate-500">Manage available courses and credits.</p>
     </div>
-    <a href="{% url 'course_create' %}" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
-        <i data-lucide="plus" class="w-4 h-4"></i> Add Course
-    </a>
+    {% if user_role == 'Admin' %}
+        <a href="{% url 'course_create' %}" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add Course
+        </a>
+    {% endif %}
 </div>
 
 <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -27,8 +29,12 @@
                 <td class="px-5 py-3">{{ c.course_name }}</td>
                 <td class="px-5 py-3">{{ c.credits }}</td>
                 <td class="px-5 py-3 text-right space-x-2">
-                    <a href="{% url 'course_update' c.pk %}" class="text-amber-600 hover:underline font-medium">Edit</a>
-                    <a href="{% url 'course_delete' c.pk %}" class="text-red-600 hover:underline font-medium">Delete</a>
+                    {% if user_role == 'Admin' %}
+                        <a href="{% url 'course_update' c.pk %}" class="text-amber-600 hover:underline font-medium">Edit</a>
+                    {% endif %}
+                    {% if user_role == 'Admin' %}
+                        <a href="{% url 'course_delete' c.pk %}" class="text-red-600 hover:underline font-medium">Delete</a>
+                    {% endif %}
                 </td>
             </tr>
             {% empty %}

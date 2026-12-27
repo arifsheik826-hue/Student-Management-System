@@ -7,8 +7,12 @@
             <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Students
         </a>
         <div class="flex gap-2">
-            <a href="{% url 'student_update' student.pk %}" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium">Edit Profile</a>
-            <a href="{% url 'student_delete' student.pk %}" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium">Delete</a>
+            {% if user_role == 'Admin' or user_role == 'Faculty' %}
+                <a href="{% url 'student_update' student.pk %}" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium">Edit Profile</a>
+            {% endif %}
+            {% if user_role == 'Admin' %}
+                <a href="{% url 'student_delete' student.pk %}" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium">Delete</a>
+            {% endif %}
         </div>
     </div>
 

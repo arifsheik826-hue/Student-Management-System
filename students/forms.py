@@ -1,5 +1,7 @@
 from django import forms
 from .models import Student, Course, Attendance, Mark
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import User
 
 INPUT_STYLE = 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm'
 
@@ -78,3 +80,12 @@ class MarkForm(forms.ModelForm):
             'course': forms.Select(attrs={'class': INPUT_STYLE}),
             'score': forms.NumberInput(attrs={'class': INPUT_STYLE, 'step': '0.01', 'min': 0}),
         }
+
+class RegisterForm(UserCreationForm):
+    email = forms.EmailField(required=True)
+    first_name = forms.CharField(max_length=100, required=True)
+    last_name = forms.CharField(max_length=100, required=True)
+
+    class Meta:
+        model = User
+        fields = ['username', 'first_name', 'last_name', 'email', 'password1', 'password2']

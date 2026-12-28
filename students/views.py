@@ -8,7 +8,13 @@ from .forms import StudentForm, CourseForm, AttendanceForm, MarkForm
 import calendar
 from datetime import date
 from .decorators import role_required, get_user_role
-
+from django.contrib.auth.models import Group
+from django.contrib import messages
+from .forms import RegisterForm
+from django.core.mail import send_mail
+from django.conf import settings
+from django.contrib.auth.models import User
+from .models import PasswordResetOTP
 
 @login_required
 def dashboard(request):
@@ -388,3 +394,111 @@ def mark_delete(request, pk):
         mark.delete()
         return redirect('mark_list')
     return render(request, 'students/mark_confirm_delete.html', {'mark': mark})
+
+def register(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+
+    if request.method == 'POST':
+        form = RegisterForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            student_group, _ = Group.objects.get_or_create(name='Student')
+            user.groups.add(student_group)
+            messages.success(request, 'Account created successfully! Please log in.')
+            return redirect('login')
+    else:
+        form = RegisterForm()
+
+    return render(request, 'students/register.html', {'form': form})
+
+def forgot_password_otp(request):
+    if request.method == 'POST':
+        identifier = request.POST.get('identifier', '').strip()
+
+        # Look up user by Gmail/email first, then by Student phone number
+        user = User.objects.filter(email__iexact=identifier).first()
+        student_phone = None
+
+        if not user:
+            student = Student.objects.filter(phone=identifier).select_related('user').first()
+            if student and student.user:
+                user = student.user
+                student_phone = student.phone
+
+        if not user:
+            messages.error(request, 'No account found with that email or mobile number.')
+            return redirect('forgot_password_otp')
+
+        # Generate and save a 6-digit OTP
+        otp_code = PasswordResetOTP.generate_otp()
+        PasswordResetOTP.objects.create(user=user, otp=otp_code)
+
+        # Send via Gmail (if user entered an email) or SMS (if phone)
+        if '@' in identifier or user.email:
+            send_mail(
+                subject='Password Reset OTP - Student Management System',
+                message=f'Hello {user.username},\n\nYour password reset code is: {otp_code}\nThis code is valid for 10 minutes.',
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email],
+                fail_silently=False,
+            )
+
+        if student_phone or ('@' not in identifier):
+            # In local dev, print the SMS OTP to your VS Code terminal.
+            # Later you can replace this line with Twilio or Fast2SMS API.
+            print(f"\n[SMS OTP] To {identifier}: Your password reset code is {otp_code}\n")
+
+        request.session['reset_user_id'] = user.id
+        messages.success(request, 'A 6-digit OTP has been sent to your registered Gmail / mobile.')
+        return redirect('verify_otp')
+
+    return render(request, 'students/forgot_password_otp.html')
+
+
+def verify_otp(request):
+    user_id = request.session.get('reset_user_id')
+    if not user_id:
+        return redirect('forgot_password_otp')
+
+    if request.method == 'POST':
+        entered_otp = request.POST.get('otp', '').strip()
+        otp_obj = PasswordResetOTP.objects.filter(
+            user_id=user_id, otp=entered_otp, is_used=False
+        ).order_by('-created_at').first()
+
+        if otp_obj and otp_obj.is_valid():
+            otp_obj.is_used = True
+            otp_obj.save()
+            request.session['otp_verified'] = True
+            return redirect('reset_password_otp')
+
+        messages.error(request, 'Invalid or expired OTP. Please try again.')
+
+    return render(request, 'students/verify_otp.html')
+
+
+def reset_password_otp(request):
+    user_id = request.session.get('reset_user_id')
+    if not user_id or not request.session.get('otp_verified'):
+        return redirect('forgot_password_otp')
+
+    if request.method == 'POST':
+        password = request.POST.get('password', '')
+        confirm_password = request.POST.get('confirm_password', '')
+
+        if len(password) < 6:
+            messages.error(request, 'Password must be at least 6 characters long.')
+        elif password != confirm_password:
+            messages.error(request, 'Passwords do not match.')
+        else:
+            user = User.objects.get(id=user_id)
+            user.set_password(password)
+            user.save()
+            # Clear session flags
+            request.session.pop('reset_user_id', None)
+            request.session.pop('otp_verified', None)
+            messages.success(request, 'Password reset successful! You can now log in.')
+            return redirect('login')
+
+    return render(request, 'students/reset_password_otp.html')
